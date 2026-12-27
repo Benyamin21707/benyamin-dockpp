@@ -72,11 +72,23 @@ window.Holidays = (() => {
   /* They all sit in one file, which is only loaded once something needs a picture. */
   let box = null;
   const art = () => box ||= new Promise(done => {
-    const s = document.createElement("script");
-    s.src = place + "pictures.js?v=4";
-    s.onload = () => { const all = {}; for (const [name, text] of Object.entries(window.HolidayPictures || {})) all[name] = URL.createObjectURL(new Blob([Uint8Array.from(atob(text), c => c.charCodeAt(0))], { type: "image/webp" })); delete window.HolidayPictures; done(all); };
-    s.onerror = () => { box = null; done({}); };
-    document.head.append(s);
+    /* One request that gets stuck or fails must not leave holes in the page: it is asked for again. */
+    const get = turn => {
+      const s = document.createElement("script"), again = () => { clearTimeout(late); s.onload = s.onerror = null; s.remove(); if (turn < 4) setTimeout(get, turn * 700, turn + 1); else { box = null; done({}); } };
+      const late = setTimeout(again, 20000);
+      s.src = place + "pictures.js?v=5" + (turn > 1 ? "&again=" + turn : "");
+      s.onerror = again;
+      s.onload = () => {
+        if (!window.HolidayPictures) { again(); return; }
+        clearTimeout(late);
+        const all = {};
+        for (const [name, text] of Object.entries(window.HolidayPictures)) all[name] = URL.createObjectURL(new Blob([Uint8Array.from(atob(text), c => c.charCodeAt(0))], { type: "image/webp" }));
+        delete window.HolidayPictures;
+        done(all);
+      };
+      document.head.append(s);
+    };
+    get(1);
   });
   const file = name => { if (!files.has(name)) files.set(name, new Promise(done => { const i = new Image(); i.onload = () => done(i); i.onerror = () => done(null); art().then(all => { if (all[name]) i.src = all[name]; else { files.delete(name); done(null); } }); })); return files.get(name); };
   const make = async name => {
@@ -262,10 +274,12 @@ window.Holidays = (() => {
   const chips = order.map(h => {
     const b = el("button", "holiday", yearBox), n = h.day ? gap(now, h.day) : null;
     b.type = "button"; b.setAttribute("aria-pressed", "false"); b.style.setProperty("--c", "#" + h.c.accent);
-    b.innerHTML = `<img src="${place}icon-${h.id}.webp" width="160" height="160" alt="" loading="lazy"><b>${h.title}</b><small>${n === null ? "once a year" : n > 60 ? long(h.day) : until(n)}</small>`;
+    b.innerHTML = `<img width="160" height="160" alt=""><b>${h.title}</b><small>${n === null ? "once a year" : n > 60 ? long(h.day) : until(n)}</small>`;
     b.addEventListener("click", e => { if (current === h) { down(); return; } const r = b.getBoundingClientRect(); Dock.from(e.clientX || r.left, e.clientY || r.top); up(h, { party: true }); });
     return [h, b];
   });
+  /* The icons come when you get near them. */
+  new IntersectionObserver((l, o) => { if (!l.some(e => e.isIntersecting)) return; o.disconnect(); chips.forEach(([h, b]) => show(b.querySelector("img"), "icon-" + h.id)); }, { rootMargin: "1200px" }).observe(yearBox);
   const told = h => {
     if (!h) return due ? due.title + " is " + until(gap(now, due.day)) + ". Dock++ would have it up now." : "Pick one, and the dock at the edge of this page puts it on.";
     if (h.own) return h.title + " is up on this page.";
@@ -281,7 +295,8 @@ window.Holidays = (() => {
     Dock.dress(h.c); build(); Sky.start(party); ring(); play(h);
     if (party) Dock.pulse();
     chips.forEach(([o, b]) => b.setAttribute("aria-pressed", o === h));
-    icon.src = h.own ? usual : place + "icon-" + h.id + ".webp";
+    icon.src = usual;
+    if (!h.own) art().then(all => { if (current === h && all["icon-" + h.id]) icon.src = all["icon-" + h.id]; });
     note.textContent = told(h); $("takeDown").hidden = false; $("hear").hidden = !h.sound;
     if (save) keep.set("sessionStorage", "holiday", h.own ? "own-" + pack(h.own) : h.id);
   }

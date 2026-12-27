@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://benyamin21707.github.io/benyamin-dockpp/sitemap.xml

@@ -13,13 +13,20 @@
   facts("size", own.size);
   if (own.downloadUrl) return;
 
-  /* v0.10.0a is newer than v0.9.0a, whatever order GitHub lists them in. */
-  const parts = tag => (tag.match(/\d+/g) || []).map(Number);
-  const newer = (a, b) => { const x = parts(a.tag_name), y = parts(b.tag_name); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (y[i] || 0) - (x[i] || 0); return 0; };
+  /* v0.10.0a is newer than v0.9.0a, whatever order GitHub lists them in. The numbers started again with the beta, so the letter counts first. */
+  const parts = tag => { const letter = (tag.match(/\d([a-z])/i) || [])[1]; return [letter === "a" ? 1 : letter === "b" ? 2 : letter ? 0 : 3, ...(tag.match(/\d+/g) || []).map(Number)]; };
+  const order = (a, b) => { const x = parts(a), y = parts(b); for (let i = 0; i < 4; i++) if ((x[i] || 0) !== (y[i] || 0)) return (y[i] || 0) - (x[i] || 0); return 0; };
+  const newer = (a, b) => order(a.tag_name, b.tag_name);
+  /* What needs a newer version than the one people can download says so. */
+  const stage = version => {
+    facts("stage", { 1: "alpha", 2: "beta" }[parts(version)[0]] || "early access");
+    document.querySelectorAll("[data-since]").forEach(e => { const soon = order(version, e.dataset.since) > 0; e.hidden = !soon; e.textContent = soon ? "Holidays come with v" + e.dataset.since + ". The download is still " + version + "." : ""; });
+  };
   const show = found => {
     links("download", found.url);
     links("notes", found.page);
     facts("version", found.version);
+    stage(found.version);
     facts("size", found.size);
     if (note) note.textContent = found.file;
   };

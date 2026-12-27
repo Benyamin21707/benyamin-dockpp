@@ -281,12 +281,13 @@
   const orders = [
     ...parts.filter(p => p.dataset.name).map(p => [p.dataset.name, "Go there", "i-spark", () => p.scrollIntoView()]),
     ...Dock.themes.map(t => [t, "Theme", "i-looks", () => Dock.theme(t)]),
+    ...Holidays.all.map(([name, up]) => [name, "Put it up", "i-gift", up]), ["Take the holiday down", "Holidays", "i-gift", () => Holidays.down()],
     ...["Left", "Bottom", "Right"].map(e => [e, "Move the dock", "i-windows", () => Dock.edge(e.toLowerCase())]),
     ["Surprise me", "Any theme", "i-looks", () => Dock.theme(Dock.themes[1 + Math.floor(Math.random() * (Dock.themes.length - 1))])],
-    ["Start over", "The dock as it was", "i-looks", () => Dock.reset()]
+    ["Start over", "The dock as it was", "i-looks", () => { Holidays.down(); Dock.reset(); }]
   ];
   const known = [["5+5", "10", "5+5 =", "i-calc"], ["150cm to american height", "4 ft 11 in", "150 cm, 4.92 ft, 59.1 in", "i-ruler"], ["15% off 80", "68", "80 − 15% =", "i-calc"], ["remind me to call Mum at 5pm", "Call Mum", "↩ Remind me today at 5:00 pm", "i-list"],
-    ["neon"], ["why is the sky blue", "Answer", "The sky appears blue because sunlight is scattered by the atmosphere. Shorter blue wavelengths scatter more than longer ones.", "i-spark"]];
+    ["neon"], ["halloween"], ["why is the sky blue", "Answer", "The sky appears blue because sunlight is scattered by the atmosphere. Shorter blue wavelengths scatter more than longer ones.", "i-spark"]];
   const ask = $("ask"), results = $("results");
   /* Sums only: numbers, + − × ÷ and brackets. */
   const sum = text => {

@@ -2,6 +2,7 @@
 window.Dock = (() => {
   const $ = id => document.getElementById(id), root = document.documentElement, body = document.body;
   const place = $("dockplace"), dock = $("dock"), tiles = [...dock.querySelectorAll("a")], canvas = $("light");
+  const kids = () => [...dock.querySelectorAll(":scope > a, :scope > hr")];
   const calm = matchMedia("(prefers-reduced-motion: reduce)"), touch = matchMedia("(pointer: coarse)"), small = matchMedia("(max-width: 760px)");
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
 
@@ -19,13 +20,18 @@ window.Dock = (() => {
   const state = tiles.map((_, i) => ({ colour: [...own[i]], paint: null, paintAt: 0, scale: 1, glow: 0.62, x: still(), y: still(), bow: still(), pulse: -1, struck: 0 }));
   const dark = hex => { const [r, g, b] = rgb(hex); return 0.299 * r + 0.587 * g + 0.114 * b < 0.55; };
   let source = null;      // where the last click was: a new colour spreads from there
+  let cloth = null;       // the colours of a holiday, worn over the theme until it comes down or another theme is picked
   const wear = () => {
-    root.style.setProperty("--accent", "#" + look.accent);
-    root.style.setProperty("--on-accent", dark(look.accent) ? "#fff" : "#000");
-    root.style.setProperty("--dock", "#" + look.background);
+    const accent = cloth ? cloth.accent : look.accent;
+    root.style.setProperty("--accent", "#" + accent);
+    root.style.setProperty("--on-accent", dark(accent) ? "#fff" : "#000");
+    root.style.setProperty("--dock", "#" + (cloth ? cloth.base : look.background));
+    root.style.setProperty("--dock2", "#" + (cloth ? cloth.second : look.background));
+    root.style.setProperty("--rim", cloth ? "#" + cloth.extra + "8c" : "rgb(255 255 255/.15)");
     root.style.setProperty("--radius", look.radius);
-    const paint = look.name === "Mono" ? null : rgb(look.accent), now = performance.now();
+    const plain = look.name === "Mono" ? null : rgb(look.accent), pair = cloth && [rgb(cloth.accent), rgb(cloth.extra)], now = performance.now();
     state.forEach((s, i) => {
+      const paint = pair ? pair[i % 2] : plain;
       if (String(s.goal) === String(paint)) return;
       const b = tiles[i].getBoundingClientRect(), far = source ? Math.abs((upright() ? source.y : source.x) - (upright() ? b.top + b.height / 2 : b.left + b.width / 2)) : 0;
       s.goal = paint; s.paintAt = now + far * 0.75;
@@ -72,9 +78,10 @@ window.Dock = (() => {
     body.dataset.edge = look.edge;
     body.classList.toggle("nonames", !look.names);
     wear();
+    document.dispatchEvent(new Event("dockchange"));
   };
   /* What you changed is still there on your next visit. */
-  const keep = () => { try { localStorage.setItem("dock", JSON.stringify({ ...look, edge: field.edge.value, order: [...dock.children].map(c => c.hash || "-") })); } catch {} };
+  const keep = () => { try { localStorage.setItem("dock", JSON.stringify({ ...look, edge: field.edge.value, order: kids().map(c => c.hash || "-") })); } catch {} };
   const recall = () => {
     let k = null;
     try { k = JSON.parse(localStorage.getItem("dock")); } catch {}
@@ -91,10 +98,12 @@ window.Dock = (() => {
       dock.append(...next, ...lines, ...left);
     }
   };
-  const first = [...dock.children];
-  const reset = () => { try { localStorage.removeItem("dock"); } catch {} studio.reset(); dock.append(...first); read(); peek(false); };
+  const first = kids();
+  const reset = () => { cloth = null; try { localStorage.removeItem("dock"); } catch {} studio.reset(); dock.append(...first); read(); peek(false); };
   addEventListener("pointerdown", e => { source = { x: e.clientX, y: e.clientY }; }, true);
   studio.addEventListener("input", () => { read(); keep(); });
+  /* A theme takes over from the holiday's colours, also the one that was chosen before. */
+  studio.addEventListener("click", e => { if (cloth && e.target.name === "theme") { cloth = null; read(); } });
   studio.addEventListener("submit", e => e.preventDefault());
   small.addEventListener("change", read);
   $("copyLook").addEventListener("click", async () => {
@@ -106,6 +115,7 @@ window.Dock = (() => {
   /* Any accent, with a dark background made from it. */
   const custom = (name, accent, background) => {
     studio.querySelectorAll("[name=theme]").forEach(r => { r.checked = false; });
+    cloth = null;
     look.name = name; look.accent = accent.toUpperCase();
     look.background = (background || rgb(accent).map(v => Math.round(v * 24 + 4).toString(16).padStart(2, "0")).join("")).toUpperCase();
     wear();
@@ -114,11 +124,13 @@ window.Dock = (() => {
   /* A theme link made in Dock++ dresses the page and offers to open the app. */
   const gift = $("gift");
   const open = () => {
+    if (location.hash.startsWith("#holiday-")) return;      // holidays.js opens those
     const text = location.hash.slice(1), t = text && !document.getElementById(text) ? unpack(text) : null;
     if (!t) return;
     if (Number.isFinite(t.radius)) { look.radius = clamp(t.radius, 0, 40); field.radius.value = look.radius; }
     outputs.get("radius").textContent = Math.round(look.radius) + " pt";
     const known = THEMES.find(k => k[0] === t.name && k[1] === t.accent.toUpperCase());
+    cloth = null;
     if (known) { field.theme.value = t.name; read(); } else custom(t.name.slice(0, 40), t.accent, t.background);
     $("giftName").textContent = "“" + look.name + "”";
     $("giftOpen").href = "dockpp://theme/" + text;
@@ -146,7 +158,7 @@ window.Dock = (() => {
   const lamp = () => {
     // Bright in the hero, softer where looks are chosen and where you download.
     const seen = id => { const r = $(id).getBoundingClientRect(); return clamp(1 - Math.abs(r.top + r.height / 2 - innerHeight / 2) / (r.height / 2 + innerHeight * 0.4), 0, 1); };
-    return Math.max(1 - clamp(scrollAt / (innerHeight * 0.85), 0, 1), Math.min(1, seen("looks") * 1.8) * 0.4, Math.min(1, seen("download") * 1.8) * 0.62);
+    return Math.max(1 - clamp(scrollAt / (innerHeight * 0.85), 0, 1), Math.min(1, seen("looks") * 1.8) * 0.4, Math.min(1, seen("holidays") * 1.8) * 0.3, Math.min(1, seen("download") * 1.8) * 0.62);
   };
   const middle = b => ({ x: b.left + b.width / 2, y: b.top + b.height / 2 });
 
@@ -261,10 +273,10 @@ window.Dock = (() => {
     else if (!small.matches) { const c = middle(dock.getBoundingClientRect()); carried = { ...from, gx: e.clientX - c.x, gy: e.clientY - c.y }; }
   });
   const reorder = () => {
-    const v = upright(), me = tiles[held.i], others = [...dock.children].filter(c => c !== me && c.offsetParent !== null);
+    const v = upright(), me = tiles[held.i], others = kids().filter(c => c !== me && c.offsetParent !== null);
     const rest = c => { const b = c.getBoundingClientRect(), s = state[tiles.indexOf(c)]; return (v ? b.top + b.height / 2 : b.left + b.width / 2) - (s ? (v ? s.y.x : s.x.x) : 0); };
     const next = others.find(c => rest(c) > (v ? held.y : held.x)) || null;
-    if (next === me.nextElementSibling || (next && me.nextElementSibling && [...dock.children].slice([...dock.children].indexOf(me) + 1).find(c => c.offsetParent !== null) === next)) return;
+    if (next === me.nextElementSibling || (next && me.nextElementSibling && kids().slice(kids().indexOf(me) + 1).find(c => c.offsetParent !== null) === next)) return;
     const was = tiles.map(t => middle(t.getBoundingClientRect()));
     dock.insertBefore(me, next);
     tiles.forEach((t, i) => { const c = middle(t.getBoundingClientRect()); state[i].x.x += was[i].x - c.x; state[i].y.x += was[i].y - c.y; });
@@ -344,7 +356,7 @@ window.Dock = (() => {
   dock.addEventListener("contextmenu", e => {
     e.preventDefault();
     const rows = [["Left", () => set("edge", "left"), look.edge === "left"], ["Bottom", () => set("edge", "bottom"), look.edge === "bottom"], ["Right", () => set("edge", "right"), look.edge === "right"], null,
-      ["Magnify neighbours too", () => set("near", !look.near), look.near], ["Auto-hide", () => set("hide", !look.hide), look.hide], null, ["More settings", () => $("looks").scrollIntoView()], ["Start over", reset]];
+      ["Magnify neighbours too", () => set("near", !look.near), look.near], ["Auto-hide", () => set("hide", !look.hide), look.hide], null, ...(cloth || body.dataset.holiday ? [["Take the holiday down", () => Holidays.down()]] : []), ["More settings", () => $("looks").scrollIntoView()], ["Start over", () => { Holidays.down(); reset(); }]];
     menu.replaceChildren(...rows.filter(r => !(small.matches && r && ["Left", "Right", "Bottom"].includes(r[0]))).map(r => {
       if (!r) return document.createElement("hr");
       const b = document.createElement("button"), check = r.length > 2;
@@ -374,9 +386,10 @@ window.Dock = (() => {
   mark();
   return {
     themes: THEMES.map(t => t[0]), spring, still,
-    theme: name => { field.theme.value = name; read(); keep(); }, colour: hex => { custom("My colour", hex); keep(); }, edge: e => set("edge", e), reset,
+    theme: name => { cloth = null; field.theme.value = name; read(); keep(); }, colour: hex => { custom("My colour", hex); keep(); }, edge: e => set("edge", e), reset,
     freeze: () => { paused = !paused; wake(); return paused; },
     pulse: () => { tiles.forEach((t, i) => setTimeout(() => { state[i].pulse = 0; Sound.note(i, 0.12); wake(); }, i * 45)); },
-    from: (x, y) => { source = { x, y }; }
+    from: (x, y) => { source = { x, y }; },
+    dress: colours => { cloth = colours; wear(); }, get side() { return look.edge; }, get size() { return look.size; }, get radius() { return look.radius; }, get first() { return tiles[0]; }
   };
 })();

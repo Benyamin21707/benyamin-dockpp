@@ -8,8 +8,8 @@ window.DOCKPP = {
   downloadUrl: "",
 
   /* Shown until GitHub answers, or when downloadUrl is set. */
-  version: "v0.8.0a",
-  size: "19 MB",
+  version: "v0.1.0b",
+  size: "32 MB",
 
   /* An email address (you@example.com) or a web page. Empty: Contact opens a new issue on GitHub. */
   contact: ""

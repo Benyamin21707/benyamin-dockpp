@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dock++ for Mac. Your Mac. Your Dock. Your Rules.</title>
-<meta name="description" content="Dock++ is a customisable dock for macOS 14 and later. Themes, app folders, window snapping, Quick Actions, search, widgets and automations, in a dock that works your way.">
+<meta name="description" content="Dock++ is a customisable dock for macOS 14 and later. Themes, holidays, app folders, window snapping, Quick Actions, search, widgets and automations, in a dock that works your way.">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
 <!-- If the site ever moves, change this address here, in sitemap.xml and in robots.txt. -->
@@ -22,16 +22,17 @@
 <link rel="icon" type="image/png" sizes="64x64" href="assets/img/icon-64.png">
 <link rel="apple-touch-icon" href="assets/img/icon-180.png">
 <link rel="preload" href="assets/fonts/mona-sans.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/site.css?v=2">
+<link rel="stylesheet" href="assets/css/site.css?v=4">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Dock++","operatingSystem":"macOS 14 or later","applicationCategory":"UtilitiesApplication","description":"A customisable dock for macOS with themes, app folders, window snapping, Quick Actions, search, widgets and automations.","url":"https://benyamin21707.github.io/benyamin-dockpp/","image":"https://benyamin21707.github.io/benyamin-dockpp/assets/img/share.jpg"}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Dock++","operatingSystem":"macOS 14 or later","applicationCategory":"UtilitiesApplication","description":"A customisable dock for macOS with themes, holidays, app folders, window snapping, Quick Actions, search, widgets and automations.","url":"https://benyamin21707.github.io/benyamin-dockpp/","image":"https://benyamin21707.github.io/benyamin-dockpp/assets/img/share.jpg"}
 </script>
-<script src="assets/js/config.js?v=2" defer></script>
-<script src="assets/js/sound.js?v=2" defer></script>
-<script src="assets/js/light.js?v=2" defer></script>
-<script src="assets/js/dock.js?v=2" defer></script>
-<script src="assets/js/demos.js?v=2" defer></script>
-<script src="assets/js/release.js?v=2" defer></script>
+<script src="assets/js/config.js?v=4" defer></script>
+<script src="assets/js/sound.js?v=4" defer></script>
+<script src="assets/js/light.js?v=4" defer></script>
+<script src="assets/js/dock.js?v=4" defer></script>
+<script src="assets/js/holidays.js?v=4" defer></script>
+<script src="assets/js/demos.js?v=4" defer></script>
+<script src="assets/js/release.js?v=4" defer></script>
 </head>
 <body data-edge="bottom">
 <a class="skip" href="#main">Skip to content</a>
@@ -40,6 +41,7 @@
 <svg hidden aria-hidden="true">
   <symbol id="i-logo" viewBox="0 0 48 32"><rect x="0" y="12" width="13" height="13" rx="3.6"/><rect x="15" y="3" width="18" height="22" rx="5.4"/><rect x="35" y="12" width="13" height="13" rx="3.6"/></symbol>
   <symbol id="i-looks" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h7M17 7h3M4 17h3M13 17h7"/><circle cx="14" cy="7" r="2.6"/><circle cx="10" cy="17" r="2.6"/></g></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><path fill="currentColor" d="M4 12.6h7.1V21H6.4A2.4 2.4 0 0 1 4 18.600Zm8.9 0H20v6a2.4 2.4 0 0 1-2.4 2.400h-4.700ZM4.2 7.200h6.900v3.700H3v-2.500a1.2 1.2 0 0 1 1.2-1.200Zm8.7 0h6.900A1.2 1.2 0 0 1 21 8.400v2.500h-8.100Z"/><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M12 7C10.5 3.2 8.9 2.7 7.7 3.2 6 4 6.7 6.9 12 7Zm0 0c1.5-3.8 3.1-4.3 4.3-3.800C18 4 17.3 6.9 12 7Z"/></symbol>
   <symbol id="i-windows" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3.4" fill="none" stroke="currentColor" stroke-width="2"/><rect x="5.8" y="7.3" width="5.6" height="9.4" rx="1.4" fill="currentColor"/></symbol>
   <symbol id="i-actions" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="12" cy="4.8" r="2.3"/><circle cx="18.6" cy="9.6" r="2.3"/><circle cx="16.1" cy="17.4" r="2.3"/><circle cx="7.9" cy="17.4" r="2.3"/><circle cx="5.4" cy="9.6" r="2.3"/></g></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="m15.2 15.2 4.6 4.6"/></g></symbol>
@@ -63,6 +65,7 @@
 </svg>
 
 <canvas id="light" aria-hidden="true"></canvas>
+<canvas id="sky" aria-hidden="true"></canvas>
 
 <header class="top wrap">
   <a class="brand" href="#home"><svg aria-hidden="true"><use href="#i-logo"/></svg>Dock++</a>
@@ -85,7 +88,7 @@
       <a class="button" data-link="download" href="https://github.com/Benyamin21707/benyamin-dockpp/releases">Download for macOS</a>
       <a class="button quiet" href="#looks">Explore features</a>
     </div>
-    <p class="small"><span data-release="version">v0.8.0a</span>, in alpha. For macOS 14 or later.</p>
+    <p class="small"><span data-release="version">v0.1.0b</span>, in <span data-release="stage">beta</span>. For macOS 14 or later.</p>
   </div>
 </section>
 
@@ -118,6 +121,57 @@
       <p class="small" id="lookNote" role="status">The first button needs Dock++ on your Mac. The link opens this page with your theme on it.</p>
     </div>
   </form>
+</section>
+
+<section class="holidays wrap" id="holidays" data-name="Holidays">
+  <div class="intro">
+    <h2>Your dock knows what day it is.</h2>
+    <p>Twelve holidays, each with its own lights, weather, sounds and app icon. Let them go up by the date and come down again, or put one up whenever you like. Try one on this page.</p>
+    <p class="small since" data-since="0.1.0b" hidden></p>
+  </div>
+  <div class="year" id="year" role="group" aria-label="Holidays"></div>
+  <div class="hang">
+    <button class="button" type="button" id="hear">Hear it</button>
+    <button class="button quiet" type="button" id="takeDown">Take it down</button>
+    <p class="small" id="holidayNote" role="status"></p>
+  </div>
+
+  <form class="maker" id="maker">
+    <div class="intro">
+      <h3>None of these? Make your own.</h3>
+      <p>A birthday, a team, a gaming night. Everything you change here goes straight onto this page’s dock. Then add it to yours, or send it to someone.</p>
+      <div class="buttons">
+        <button class="button quiet" type="button" id="surprise">Surprise me</button>
+        <a class="button" id="ownOpen" href="dockpp://holiday/">Add it to Dock++</a>
+        <button class="button quiet" type="button" id="ownCopy">Copy link</button>
+      </div>
+      <p class="small" id="ownNote" role="status">The holiday travels inside the link. Nothing is uploaded.</p>
+    </div>
+    <div class="fields">
+      <label class="wide">Name<input type="text" name="name" maxlength="40" value="Gaming Night" autocomplete="off"></label>
+      <label>Day<select name="day"></select></label>
+      <label>Month<select name="month"></select></label>
+      <label>First colour<input type="color" name="one" value="#ff6fb5"></label>
+      <label>Second colour<input type="color" name="two" value="#5ad1ff"></label>
+      <fieldset class="wide"><legend>Emoji, up to five</legend><div class="signs" id="signs"></div></fieldset>
+      <label>Hangs on the dock<select name="lights"></select></label>
+      <label>Stands on it<select name="stands"></select></label>
+      <label>In the air<select name="air"></select></label>
+      <label>Hat<select name="hat"></select></label>
+    </div>
+  </form>
+
+  <div class="along">
+    <div class="dial-in">
+      <div class="wreath" id="wreath" role="slider" tabindex="0" aria-label="Focus timer" aria-valuemin="0" aria-valuemax="25" aria-valuenow="0"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="70"/><circle class="on" cx="100" cy="100" r="70" pathLength="1000"/></svg><b>25:00</b></div>
+    </div>
+    <div class="intro">
+      <h3>The whole app joins in.</h3>
+      <p>Lights around the focus timer come on one by one while you work. <span class="mouse">Turn the ring to see.</span> The song’s cover gets a hat, the menu bar and the app icon dress up, and a countdown can sit in your dock until the day.</p>
+      <p>Too much? Every part has its own switch.</p>
+    </div>
+    <figure><img src="assets/img/holiday-countdowns.webp" width="330" height="398" loading="lazy" alt="The countdowns panel at New Year, with a string of lights: a maths exam in 33 days, New Year in 4, Australia Day in 29 and Lunar New Year in 40."></figure>
+  </div>
 </section>
 
 <section class="windows wrap" id="windows" data-name="Windows">
@@ -170,7 +224,7 @@
   </div>
   <div class="finder">
     <div class="results" id="results" aria-live="polite"></div>
-    <label class="field"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="ask" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Try the search" placeholder="Try a theme, a place, or 15% off 80"></label>
+    <label class="field"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="ask" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Try the search" placeholder="Try a theme, a holiday, or 15% off 80"></label>
   </div>
   <div class="tries" id="tries" role="group" aria-label="Examples"></div>
 </section>
@@ -183,7 +237,7 @@
   <div class="shelf wrap">
     <figure data-drift="0.05"><img src="assets/img/calendar.webp" width="316" height="547" loading="lazy" alt="The calendar panel: a month, with the events and reminders of the chosen day below it."><figcaption><b>Calendar</b>Events and reminders side by side. Type “Lunch at 1 pm” and it is in.</figcaption></figure>
     <figure data-drift="-0.09"><img src="assets/img/focus.webp" width="320" height="515" loading="lazy" alt="The focus timer: a ring with 21 minutes and 51 seconds left, and the week’s bars below."><figcaption><b>Focus</b>Turn the ring to set the time. Breaks, rounds, a daily goal and calm sounds.</figcaption></figure>
-    <figure data-drift="0.12"><img src="assets/img/countdowns.webp" width="330" height="382" loading="lazy" alt="The countdowns panel: a birthday in 12 days, a maths exam in 33 and a trip in 120."><figcaption><b>Countdowns</b>Pin a birthday, an exam or a trip, and the dock counts the days.</figcaption></figure>
+    <figure data-drift="0.12"><img src="assets/img/countdowns.webp" width="330" height="382" loading="lazy" alt="The countdowns panel: a birthday in 12 days, a maths exam in 33 and a trip in 120."><figcaption><b>Countdowns</b>Pin a birthday, an exam or a trip, and the dock counts the days. Or let it follow the next holiday.</figcaption></figure>
     <figure data-drift="-0.04"><img src="assets/img/colour.webp" width="330" height="287" loading="lazy" alt="The colour picker’s card: a green, written as HEX, RGB, HSL, Swift and Unity."><figcaption><b>Colour picker</b>Take any colour on the screen, ready to paste.</figcaption></figure>
     <figure data-drift="0.08"><img src="assets/img/translate.webp" width="380" height="284" loading="lazy" alt="The translator: a French sentence and its English translation."><figcaption><b>Translate</b>Select text, press <kbd>⌃⌥T</kbd>, and it is translated on your Mac.</figcaption></figure>
   </div>
@@ -215,7 +269,7 @@
   <dl>
     <div><dt>Apps</dt><dd>Group apps in folders. Hover for window previews, then hold Space to peek at one in full size. See badges with real numbers. Pair two apps in one icon that opens them side by side. Give any app your own icon.</dd></div>
     <div><dt>Docks</dt><dd>Put a dock on every display. Break off islands, small docks that float where you want them. Keep a profile for work and one for home, each with its own apps, theme and shortcuts.</dd></div>
-    <div><dt>Files</dt><dd>Drop files on the shelf, then zip, resize or AirDrop them. Go back through your clipboard, search it and pin what you need. Watch downloads arrive. Copy the text out of a screenshot. Clean up copies, old installers and big files, and choose what goes.</dd></div>
+    <div><dt>Files</dt><dd>Drop files on the shelf, then zip, resize or AirDrop them. Go back through your clipboard, search it and pin what you need. Watch downloads arrive. Copy the text out of a screenshot.</dd></div>
     <div><dt>Sound</dt><dd>Set the volume of each app on its own. Pick the sound of every event, or bring yours. Some that come with it:<span class="sounds" id="sounds"><button type="button" data-sound="singing-bowl">Singing Bowl</button><button type="button" data-sound="marimba">Marimba</button><button type="button" data-sound="soft-bells">Soft Bells</button><button type="button" data-sound="rise">Rise</button><button type="button" data-sound="chime">Chime</button></span></dd></div>
     <div><dt>Control</dt><dd>Change every keyboard shortcut and every button of the right-click menu. Run the essentials from the menu bar. Undo and redo any change, and restore from automatic backups.</dd></div>
   </dl>
@@ -239,15 +293,15 @@
   </div>
   <div class="facts">
     <dl>
-      <div><dt>Version</dt><dd data-release="version">v0.8.0a</dd></div>
-      <div><dt>Size</dt><dd data-release="size">19 MB</dd></div>
+      <div><dt>Version</dt><dd data-release="version">v0.1.0b</dd></div>
+      <div><dt>Size</dt><dd data-release="size">32 MB</dd></div>
       <div><dt>Works on</dt><dd>macOS 14 or later, Apple silicon and Intel</dd></div>
       <div><dt>More</dt><dd><a data-link="notes" href="https://github.com/Benyamin21707/benyamin-dockpp/releases">Release notes</a>, <a data-link="repo" href="https://github.com/Benyamin21707/benyamin-dockpp">GitHub repository</a></dd></div>
     </dl>
     <h3>Installing it</h3>
     <ol>
       <li>Open the disk image and drag Dock++ onto the Applications folder.</li>
-      <li>Open Dock++ from Applications. macOS will say it could not check the app, because this alpha is not registered with Apple yet. Press Done.</li>
+      <li>Open Dock++ from Applications. macOS will say it could not check the app, because this beta is not registered with Apple yet. Press Done.</li>
       <li>Open System Settings, then Privacy &amp; Security. Scroll down and press Open Anyway next to Dock++. You only do this once.</li>
     </ol>
     <p>A short tour starts by itself. After that, Dock++ tells you when there is a new version and installs it for you.</p>
@@ -268,7 +322,7 @@
         <a data-link="contact" href="https://github.com/Benyamin21707/benyamin-dockpp/issues/new">Contact</a>
       </nav>
     </div>
-    <p class="small">© 2026 Dock++. <span data-release="version">v0.8.0a</span>. Dock++ is not made by or connected to Apple. Mac and macOS are trademarks of Apple Inc.</p>
+    <p class="small">© 2026 Dock++. <span data-release="version">v0.1.0b</span>. Dock++ is not made by or connected to Apple. Mac and macOS are trademarks of Apple Inc.</p>
   </div>
 </footer>
 
@@ -277,6 +331,7 @@
   <nav class="dock" id="dock" aria-label="Sections">
     <a href="#home" style="--c:#fff"><span class="face"><svg><use href="#i-logo"/></svg></span><em>Home</em></a>
     <a href="#looks" style="--c:#ff7a59"><span class="face"><svg><use href="#i-looks"/></svg></span><em>Looks</em></a>
+    <a href="#holidays" style="--c:#ff5c8a"><span class="face"><svg><use href="#i-gift"/></svg></span><em>Holidays</em></a>
     <a href="#windows" style="--c:#ffb000"><span class="face"><svg><use href="#i-windows"/></svg></span><em>Windows</em></a>
     <a href="#actions" style="--c:#39ff88"><span class="face"><svg><use href="#i-actions"/></svg></span><em>Quick Actions</em></a>
     <a href="#search" style="--c:#5ac8fa"><span class="face"><svg><use href="#i-search"/></svg></span><em>Search</em></a>
@@ -292,12 +347,12 @@
 <div class="curtain" id="curtain" hidden></div>
 <div class="menu" id="menu" role="menu" hidden></div>
 
-<!-- Shown when someone opens a theme link made in Dock++. -->
-<aside class="gift" id="gift" hidden aria-label="Shared theme">
+<!-- Shown when someone opens a theme or holiday link made in Dock++ (dockpp://theme/…, dockpp://holiday/…). -->
+<aside class="gift" id="gift" hidden aria-label="Shared with you">
   <p><b id="giftName"></b> was shared with you. This page is wearing it.</p>
   <a class="button" id="giftOpen" href="dockpp://theme/">Open in Dock++</a>
   <button type="button" class="button quiet" id="giftClose">Close</button>
 </aside>
-<noscript><style>.studio,.gift,.modes,.ring,.switcher,.spaces{display:none!important}</style></noscript>
+<noscript><style>.studio,.gift,.modes,.ring,.switcher,.spaces,.year,.hang,.maker{display:none!important}</style></noscript>
 </body>
 </html>

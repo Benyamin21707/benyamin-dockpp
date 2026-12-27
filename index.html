@@ -22,15 +22,16 @@
 <link rel="icon" type="image/png" sizes="64x64" href="assets/img/icon-64.png">
 <link rel="apple-touch-icon" href="assets/img/icon-180.png">
 <link rel="preload" href="assets/fonts/mona-sans.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="assets/css/site.css?v=2">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"SoftwareApplication","name":"Dock++","operatingSystem":"macOS 14 or later","applicationCategory":"UtilitiesApplication","description":"A customisable dock for macOS with themes, app folders, window snapping, Quick Actions, search, widgets and automations.","url":"https://benyamin21707.github.io/benyamin-dockpp/","image":"https://benyamin21707.github.io/benyamin-dockpp/assets/img/share.jpg"}
 </script>
-<script src="assets/js/config.js" defer></script>
-<script src="assets/js/light.js" defer></script>
-<script src="assets/js/dock.js" defer></script>
-<script src="assets/js/demos.js" defer></script>
-<script src="assets/js/release.js" defer></script>
+<script src="assets/js/config.js?v=2" defer></script>
+<script src="assets/js/sound.js?v=2" defer></script>
+<script src="assets/js/light.js?v=2" defer></script>
+<script src="assets/js/dock.js?v=2" defer></script>
+<script src="assets/js/demos.js?v=2" defer></script>
+<script src="assets/js/release.js?v=2" defer></script>
 </head>
 <body data-edge="bottom">
 <a class="skip" href="#main">Skip to content</a>
@@ -54,6 +55,10 @@
   <symbol id="i-ruler" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 8h16a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Zm3.5 0v3M12 8v4M16.5 8v3"/></symbol>
   <symbol id="i-spark" viewBox="0 0 24 24"><path fill="currentColor" d="M10 5c.6 4.5 2.5 6.4 7 7-4.5.6-6.4 2.5-7 7-.6-4.5-2.5-6.4-7-7 4.5-.6 6.4-2.5 7-7Zm8-2.5c.3 2 1 2.7 3 3-2 .3-2.7 1-3 3-.3-2-1-2.7-3-3 2-.3 2.7-1 3-3Z"/></symbol>
   <symbol id="i-list" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 7 1.6 1.6L8 5.5M3.5 16.5l1.6 1.6L8 15M12 7.2h8.5M12 16.8h8.5"/></g></symbol>
+  <symbol id="i-loud" viewBox="0 0 24 24"><path fill="currentColor" d="M11.5 5.2v13.6c0 .9-1 1.3-1.7.7L6 16H4a1.5 1.5 0 0 1-1.5-1.5v-5A1.5 1.5 0 0 1 4 8h2l3.8-3.5c.7-.6 1.7-.2 1.7.7Z"/><path d="M15 9a4.2 4.2 0 0 1 0 6M17.8 6.3a8 8 0 0 1 0 11.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path fill="currentColor" d="M11.5 5.2v13.6c0 .9-1 1.3-1.7.7L6 16H4a1.5 1.5 0 0 1-1.5-1.5v-5A1.5 1.5 0 0 1 4 8h2l3.8-3.5c.7-.6 1.7-.2 1.7.7Z"/><path d="m15.5 9.5 5 5M20.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path fill="currentColor" d="M16.5 3.8a2.4 2.4 0 0 1 3.5 3.4L9 18.5l-4.8 1.3L5.5 15Z"/></symbol>
+  <symbol id="i-hills" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="8" cy="7.5" r="2.6"/><path d="M3 18.5 9 12l3.5 3.8L16 11l5 7.5Z"/></g></symbol>
   <symbol id="i-web" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><ellipse cx="12" cy="12" rx="3.8" ry="8.5"/><path d="M3.5 12h17"/></g></symbol>
 </svg>
 
@@ -66,13 +71,14 @@
     <a href="#about">About</a>
     <a data-link="repo" href="https://github.com/Benyamin21707/benyamin-dockpp">GitHub</a>
     <a href="#download">Download</a>
+    <button type="button" id="sound" aria-pressed="false" aria-label="Sound" title="Sound"><svg aria-hidden="true"><use href="#i-mute"/></svg></button>
   </nav>
 </header>
 
 <main id="main">
 
 <section class="hero wrap" id="home" data-name="Home">
-  <h1>Your Mac.<br>Your Dock.<br>Your Rules.</h1>
+  <h1 id="title" aria-label="Your Mac. Your Dock. Your Rules."><span aria-hidden="true"><b>Y</b><b>o</b><b>u</b><b>r</b> <b>M</b><b>a</b><b>c</b><b>.</b></span><span aria-hidden="true"><b>Y</b><b>o</b><b>u</b><b>r</b> <b>D</b><b>o</b><b>c</b><b>k</b><b>.</b></span><span aria-hidden="true"><b>Y</b><b>o</b><b>u</b><b>r</b> <b>R</b><b>u</b><b>l</b><b>e</b><b>s</b><b>.</b></span></h1>
   <div class="pitch">
     <p>Reimagine your macOS Dock with a powerful, customisable experience designed around the way you work.</p>
     <div class="buttons">
@@ -86,7 +92,7 @@
 <section class="looks wrap" id="looks" data-name="Looks">
   <div class="intro">
     <h2>Change anything.<br>Start with this page.</h2>
-    <p>These are Dock++’s own themes and settings, wired to the dock you are looking at. Change it here, then open the same look on your Mac.</p>
+    <p>These are Dock++’s own themes and settings, wired to the dock you are looking at. <span class="mouse">Drag its icons around, or drag the whole dock to another edge.</span></p>
   </div>
   <form class="studio" id="studio">
     <fieldset class="themes"><legend>Theme</legend><div id="themes"></div></fieldset>
@@ -117,11 +123,12 @@
 <section class="windows wrap" id="windows" data-name="Windows">
   <div class="intro">
     <h2>Windows that know their place.</h2>
-    <p>Dock++ arranges, finds and brings back your windows. Try it on this little Mac.</p>
+    <p>Dock++ arranges, finds and brings back your windows. Take over this little Mac: move the windows, click its dock, drag an app to a corner.</p>
   </div>
   <div class="modes" id="modes" role="tablist" aria-label="Window tools">
     <button role="tab" data-mode="snap" aria-selected="true" aria-controls="mac"><b>Snap ring</b><span>Hold <kbd>⌃⌥S</kbd>, flick towards a place and let go.</span></button>
-    <button role="tab" data-mode="switch" aria-selected="false" aria-controls="mac"><b>Window switcher</b><span>Hold <kbd>⌥</kbd> and tap <kbd>⇥</kbd>. Every window, with live previews. Type to filter.</span></button>
+    <button role="tab" data-mode="drag" aria-selected="false" aria-controls="mac"><b>Drag from the dock</b><span>Pull an app to an edge or a corner, and it opens right there.</span></button>
+    <button role="tab" data-mode="switch" aria-selected="false" aria-controls="mac"><b>Window switcher</b><span>Hold <kbd>⌥</kbd> and tap <kbd>⇥</kbd>. Every window, with live previews.</span></button>
     <button role="tab" data-mode="spaces" aria-selected="false" aria-controls="mac"><b>Workspaces</b><span>Save a layout once. Open every app back in its place with one click.</span></button>
   </div>
   <div class="mac" id="mac" data-mode="snap">
@@ -131,7 +138,13 @@
         <div class="win" data-win="writer"><header><i></i><i></i><i></i><span>Writer</span></header><div class="paper"><b>Things a dock could do</b><p>Hold your apps in folders. Put windows where they belong. Remember what you copied. Tell you what is next. Look exactly how you like.</p><p>Then get out of the way.</p></div></div>
         <div class="win" data-win="canvas"><header><i></i><i></i><i></i><span>Canvas</span></header><div class="art"></div></div>
         <div class="win" data-win="plan"><header><i></i><i></i><i></i><span>Plan</span></header><ul class="plan"><li>Design review</li><li>Water the plants</li><li>Send the form</li><li>Maths exam</li></ul></div>
-        <div class="ghost"></div>
+        <div class="ghost" id="ghost"></div>
+        <div class="hand" id="hand" aria-hidden="true"></div>
+      </div>
+      <div class="apps" id="apps" role="group" aria-label="The little Mac’s dock">
+        <button type="button" data-app="writer" aria-label="Writer" style="--c:#f3f2ef"><svg aria-hidden="true"><use href="#i-pen"/></svg></button>
+        <button type="button" data-app="canvas" aria-label="Canvas" style="--c:#ff7a59"><svg aria-hidden="true"><use href="#i-hills"/></svg></button>
+        <button type="button" data-app="plan" aria-label="Plan" style="--c:#5ac8fa"><svg aria-hidden="true"><use href="#i-list"/></svg></button>
       </div>
       <div class="ring" id="ring" role="group" aria-label="Snap ring"></div>
       <div class="switcher" id="switcher" role="group" aria-label="Window switcher"></div>
@@ -144,7 +157,7 @@
   <div class="wheel" id="wheel" role="group" aria-label="Quick Actions"></div>
   <div class="intro">
     <h2>Right where your pointer is.</h2>
-    <p>Press <kbd>⌃⌥Q</kbd> and your Quick Actions open around the pointer, as a wheel, a grid or a list.</p>
+    <p>Press <kbd>⌃⌥Q</kbd> and your Quick Actions open around the pointer. <span class="mouse">Try it: hold the mouse down anywhere on the black, flick, and let go.</span></p>
     <div class="what" aria-live="polite"><b id="whatName">Pick a Colour</b><p id="whatText"></p></div>
     <p class="small">Add apps, links, folders, Apple Shortcuts, Terminal commands and submenus. Every profile can have its own set.</p>
   </div>
@@ -153,11 +166,11 @@
 <section class="search wrap" id="search" data-name="Search">
   <div class="intro">
     <h2>Ask your dock.</h2>
-    <p>Press <kbd>⌃⌥F</kbd> for apps, files, settings and copies. It also calculates, converts, reminds and answers.</p>
+    <p>Press <kbd>⌃⌥F</kbd> for apps, files, settings and copies. It also calculates, converts, reminds and answers. This one runs the page, too.</p>
   </div>
   <div class="finder">
     <div class="results" id="results" aria-live="polite"></div>
-    <label class="field"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="ask" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Try the search" placeholder="Try 15% off 80"></label>
+    <label class="field"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="ask" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Try the search" placeholder="Try a theme, a place, or 15% off 80"></label>
   </div>
   <div class="tries" id="tries" role="group" aria-label="Examples"></div>
 </section>
@@ -165,7 +178,7 @@
 <section class="day" id="day" data-name="Widgets">
   <div class="intro wrap">
     <h2>Your day lives in there too.</h2>
-    <p>Click a widget and it opens. These are the real panels, straight from the app.</p>
+    <p>Click a widget and it opens. These are the real panels, straight from the app. <span class="mouse">Pick one up and throw it.</span></p>
   </div>
   <div class="shelf wrap">
     <figure data-drift="0.05"><img src="assets/img/calendar.webp" width="316" height="547" loading="lazy" alt="The calendar panel: a month, with the events and reminders of the chosen day below it."><figcaption><b>Calendar</b>Events and reminders side by side. Type “Lunch at 1 pm” and it is in.</figcaption></figure>
@@ -203,7 +216,7 @@
     <div><dt>Apps</dt><dd>Group apps in folders. Hover for window previews, then hold Space to peek at one in full size. See badges with real numbers. Pair two apps in one icon that opens them side by side. Give any app your own icon.</dd></div>
     <div><dt>Docks</dt><dd>Put a dock on every display. Break off islands, small docks that float where you want them. Keep a profile for work and one for home, each with its own apps, theme and shortcuts.</dd></div>
     <div><dt>Files</dt><dd>Drop files on the shelf, then zip, resize or AirDrop them. Go back through your clipboard, search it and pin what you need. Watch downloads arrive. Copy the text out of a screenshot. Clean up copies, old installers and big files, and choose what goes.</dd></div>
-    <div><dt>Sound</dt><dd>Set the volume of each app on its own. Pick the sound of every event, or bring yours.</dd></div>
+    <div><dt>Sound</dt><dd>Set the volume of each app on its own. Pick the sound of every event, or bring yours. Some that come with it:<span class="sounds" id="sounds"><button type="button" data-sound="singing-bowl">Singing Bowl</button><button type="button" data-sound="marimba">Marimba</button><button type="button" data-sound="soft-bells">Soft Bells</button><button type="button" data-sound="rise">Rise</button><button type="button" data-sound="chime">Chime</button></span></dd></div>
     <div><dt>Control</dt><dd>Change every keyboard shortcut and every button of the right-click menu. Run the essentials from the menu bar. Undo and redo any change, and restore from automatic backups.</dd></div>
   </dl>
 </section>
@@ -275,6 +288,8 @@
     <a href="#download" style="--c:#3da9fc"><span class="face"><svg><use href="#i-download"/></svg></span><em>Download</em></a>
   </nav>
 </div>
+<div class="wheel float" id="float" role="group" aria-label="Quick Actions at the pointer"></div>
+<div class="curtain" id="curtain" hidden></div>
 <div class="menu" id="menu" role="menu" hidden></div>
 
 <!-- Shown when someone opens a theme link made in Dock++. -->

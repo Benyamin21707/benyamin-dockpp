@@ -37,6 +37,7 @@
       return b;
     });
     let now = -1;
+    const none = () => { now = -1; slices.forEach(s => s.classList.remove("on")); buttons.forEach(b => b.classList.remove("on")); name.textContent = ""; };
     const show = i => {
       if (i === now) return;
       now = i;
@@ -46,54 +47,139 @@
       pick(items[i], i);
     };
     host.addEventListener("pointermove", e => {
+      if (host.classList.contains("float")) return;
       const b = host.getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2, d = Math.hypot(x, y) / (b.width / 2);
       if (d < 0.32 || d > 1) return;
       api.taken?.();
       show(Math.round(((Math.atan2(x, -y) + Math.PI * 2) % (Math.PI * 2)) / step) % n);
     });
-    buttons.forEach((b, i) => { b.addEventListener("focus", () => { if (b.matches(":focus-visible")) { api.taken?.(); show(i); } }); b.addEventListener("click", () => { api.taken?.(); show(i); }); });
-    const api = { show, next: () => show((now + 1) % n), taken: null };
+    buttons.forEach((b, i) => { b.addEventListener("focus", () => { if (b.matches(":focus-visible")) { api.taken?.(); show(i); } }); b.addEventListener("click", () => { api.taken?.(); show(i); api.run?.(items[i]); }); });
+    const api = { show, next: () => show((now + 1) % n), none, now: () => items[now], taken: null, run: null };
     return api;
   };
 
   // MARK: Windows
-  const desk = $("desk"), mac = $("mac"), wins = Object.fromEntries([...desk.querySelectorAll(".win")].map(w => [w.dataset.win, w])), front = document.querySelector("[data-front]");
+  const desk = $("desk"), mac = $("mac"), ghost = $("ghost"), hand = $("hand"), front = document.querySelector("[data-front]");
+  const wins = Object.fromEntries([...desk.querySelectorAll(".win")].map(w => [w.dataset.win, w])), apps = Object.fromEntries([...$("apps").children].map(b => [b.dataset.app, b]));
   let depth = 3;
-  const put = (id, [x, y, w, h]) => { const s = wins[id].style; s.left = x + "%"; s.top = y + "%"; s.width = w + "%"; s.height = h + "%"; };
-  const raise = id => { wins[id].style.zIndex = ++depth; Object.values(wins).forEach(w => w.classList.toggle("front", w === wins[id])); front.textContent = wins[id].querySelector("header span").textContent; };
-  const loose = { canvas: [7, 9, 44, 58], plan: [58, 34, 33, 54], writer: [30, 20, 42, 60] };
+  const place = (e, [x, y, w, h]) => { e.style.left = x + "%"; e.style.top = y + "%"; e.style.width = w + "%"; e.style.height = h + "%"; };
+  const put = (id, spot) => { wins[id].classList.remove("away"); apps[id].classList.add("open"); place(wins[id], spot); };
+  const raise = id => { wins[id].style.zIndex = ++depth; Object.values(wins).forEach(w => w.classList.toggle("front", w === wins[id])); front.textContent = apps[id].getAttribute("aria-label"); };
+  const loose = { canvas: [7, 8, 42, 54], plan: [58, 27, 33, 50], writer: [28, 16, 42, 56] };
   const scatter = () => { for (const id in loose) put(id, loose[id]); raise("writer"); };
   scatter();
 
-  const G = 1.2, H = 50 - G * 1.5, F = 100 - G * 2;
-  const spots = [["Top Half", [G, G, F, H]], ["Top Right", [50 + G / 2, G, H, H]], ["Right Half", [50 + G / 2, G, H, F]], ["Bottom Right", [50 + G / 2, 50 + G / 2, H, H]],
-    ["Bottom Half", [G, 50 + G / 2, F, H]], ["Bottom Left", [G, 50 + G / 2, H, H]], ["Left Half", [G, G, H, F]], ["Top Left", [G, G, H, H]]].map(([name, box]) => ({ name, box }));
+  /* The room a window can have: everything above the little dock. */
+  const G = 1.2, T = 86, W = 100 - G * 2, w2 = 50 - G * 1.5, h2 = (T - G * 1.5) / 2, X2 = 50 + G / 2, Y2 = G + h2 + G / 2;
+  const SPOT = { "Top Half": [G, G, W, h2], "Top Right": [X2, G, w2, h2], "Right Half": [X2, G, w2, T - G], "Bottom Right": [X2, Y2, w2, h2], "Bottom Half": [G, Y2, W, h2], "Bottom Left": [G, Y2, w2, h2], "Left Half": [G, G, w2, T - G], "Top Left": [G, G, w2, h2], "Fill": [G, G, W, T - G] };
+  const spots = Object.keys(SPOT).slice(0, 8).map(name => ({ name, box: SPOT[name] }));
   const snap = ring($("ring"), spots, s => { raise("writer"); put("writer", s.box); }, s => {
     const v = svg("svg", { viewBox: "0 0 24 17", "aria-hidden": "true" }), [x, y, w, h] = s.box;
-    v.append(svg("rect", { x: 1, y: 1, width: 22, height: 15, rx: 3.4, fill: "none", stroke: "currentColor", "stroke-width": 1.5 }), svg("rect", { x: 3.4 + x * 0.172, y: 3.4 + y * 0.102, width: w * 0.172, height: h * 0.102, rx: 1.2, fill: "currentColor" }));
+    v.append(svg("rect", { x: 1, y: 1, width: 22, height: 15, rx: 3.4, fill: "none", stroke: "currentColor", "stroke-width": 1.5 }), svg("rect", { x: 3.4 + x * 0.172, y: 3.4 + y * 0.118, width: w * 0.172, height: h * 0.118, rx: 1.2, fill: "currentColor" }));
     return v;
   });
+
+  /* Which place belongs to an edge or a corner, in per cent of the desktop. */
+  const spotAt = (x, y) => { const l = x < 9, r = x > 91, t = y < 26, b = y > 62; return l || r ? (t ? "Top " : b ? "Bottom " : "") + (l ? "Left" : "Right") + (t || b ? "" : " Half") : y < 7 ? "Fill" : null; };
+  const spotted = e => { const b = desk.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * 100, (e.clientY - b.top) / b.height * 100]; };
+  const hint = name => { ghost.classList.toggle("on", !!name); if (name) place(ghost, SPOT[name]); };
+
+  /* Windows move by their title bar, and glide on a little when you throw them. */
+  Object.entries(wins).forEach(([id, w]) => {
+    let d = null;
+    w.addEventListener("pointerdown", e => {
+      raise(id);
+      if (!e.target.closest("header") || e.button) return;
+      const b = desk.getBoundingClientRect(), r = w.getBoundingClientRect();
+      halt();
+      d = { gx: e.clientX - r.left, gy: e.clientY - r.top, b, w: r.width, h: r.height, x: 0, y: 0, vx: 0, vy: 0, t: e.timeStamp, px: e.clientX, py: e.clientY };
+      w.setPointerCapture(e.pointerId);
+    });
+    const go = (x, y) => { d.x = Math.max(-d.w * 0.6, Math.min(d.b.width - d.w * 0.4, x)); d.y = Math.max(0, Math.min(d.b.height * 0.9, y)); w.style.left = d.x / d.b.width * 100 + "%"; w.style.top = d.y / d.b.height * 100 + "%"; };
+    w.addEventListener("pointermove", e => {
+      if (!d) return;
+      w.classList.add("held");
+      const dt = Math.max(1, e.timeStamp - d.t);
+      d.vx = d.vx * 0.6 + (e.clientX - d.px) / dt * 0.4; d.vy = d.vy * 0.6 + (e.clientY - d.py) / dt * 0.4;
+      d.t = e.timeStamp; d.px = e.clientX; d.py = e.clientY;
+      go(e.clientX - d.b.left - d.gx, e.clientY - d.b.top - d.gy);
+    });
+    const end = e => { if (!d) return; w.classList.remove("held"); if (e.timeStamp - d.t < 60 && !calm.matches && w.style.left) go(d.x + d.vx * 150, d.y + d.vy * 150); d = null; };
+    w.addEventListener("pointerup", end); w.addEventListener("pointercancel", end);
+  });
+
+  /* Click an icon to put its window away or bring it back. Drag it to an edge or a corner and the window opens there. */
+  Object.entries(apps).forEach(([id, a]) => {
+    let d = null, was = false;
+    const s = { x: 0, y: 0 };
+    const at = () => { a.style.translate = s.x || s.y ? `${s.x}px ${s.y}px` : ""; };
+    a.addEventListener("dragstart", e => e.preventDefault());
+    a.addEventListener("pointerdown", e => { if (e.button) return; halt(); was = false; d = { x: e.clientX, y: e.clientY }; a.setPointerCapture(e.pointerId); });
+    a.addEventListener("pointermove", e => {
+      if (!d) return;
+      s.x = e.clientX - d.x; s.y = e.clientY - d.y;
+      if (!was && Math.hypot(s.x, s.y) < 5) return;
+      was = true; a.classList.add("held"); mac.classList.add("busy"); at();
+      hint(spotAt(...spotted(e)));
+    });
+    const end = e => {
+      if (!d) return;
+      const spot = was && e.type === "pointerup" ? spotAt(...spotted(e)) : null;
+      d = null; s.x = s.y = 0; a.classList.remove("held"); mac.classList.remove("busy"); at(); hint(null);
+      if (spot) { put(id, SPOT[spot]); raise(id); Sound.drop(); }
+    };
+    a.addEventListener("pointerup", end); a.addEventListener("pointercancel", end);
+    a.addEventListener("click", () => {
+      if (was) { was = false; return; }
+      const w = wins[id];
+      if (w.classList.contains("away")) { w.classList.remove("away"); a.classList.add("open"); raise(id); }
+      else if (w.classList.contains("front")) { away(id); }
+      else raise(id);
+    });
+  });
+  /* The window flies into its icon. */
+  const away = id => {
+    const w = wins[id].getBoundingClientRect(), a = apps[id].getBoundingClientRect(), s = wins[id].style;
+    s.setProperty("--ax", a.left + a.width / 2 - w.left - w.width / 2 + "px"); s.setProperty("--ay", a.top + a.height / 2 - w.top - w.height / 2 + "px");
+    wins[id].classList.add("away"); wins[id].classList.remove("front"); apps[id].classList.remove("open");
+    const next = Object.keys(wins).filter(k => !wins[k].classList.contains("away")).sort((p, q) => wins[q].style.zIndex - wins[p].style.zIndex)[0];
+    if (next) raise(next);
+  };
+
+  /* A pretend pointer shows how, until you do it yourself. */
+  const corners = [["writer", "Left Half", 3, 45], ["canvas", "Top Right", 97, 8], ["plan", "Bottom Right", 97, 78]];
+  let corner = -1, later = [];
+  const act = () => {
+    corner = (corner + 1) % corners.length;
+    const [id, spot, x, y] = corners[corner], b = desk.getBoundingClientRect(), a = apps[id].getBoundingClientRect(), sx = (a.left + a.width / 2 - b.left) / b.width * 100, sy = (a.top + a.height / 2 - b.top) / b.height * 100;
+    const to = (x, y) => { hand.style.left = x + "%"; hand.style.top = y + "%"; };
+    const icon = apps[id].cloneNode(true);
+    icon.removeAttribute("data-app");
+    hand.replaceChildren(icon); hand.classList.remove("on", "go"); to(sx, sy); hand.getBoundingClientRect();
+    later.forEach(clearTimeout);
+    later = [setTimeout(() => { hand.classList.add("on", "go"); to(x, y); }, 60), setTimeout(() => hint(spot), 620), setTimeout(() => { hint(null); hand.classList.remove("on"); put(id, SPOT[spot]); raise(id); }, 1350)];
+  };
 
   const switcher = $("switcher"), order = ["writer", "canvas", "plan"];
   const thumbs = order.map(id => {
     const b = el("button"), copy = wins[id].cloneNode(true);
     copy.removeAttribute("style"); copy.removeAttribute("data-win"); copy.classList.remove("front");
-    b.type = "button"; b.append(copy, el("span", "", wins[id].querySelector("header span").textContent));
-    b.addEventListener("click", () => { flow.switch.stop(); choose(order.indexOf(id)); });
-    b.addEventListener("pointerenter", () => { flow.switch.stop(); choose(order.indexOf(id)); });
+    b.type = "button"; b.append(copy, el("span", "", apps[id].getAttribute("aria-label")));
+    b.addEventListener("click", () => { halt(); choose(order.indexOf(id)); });
+    b.addEventListener("pointerenter", () => { halt(); choose(order.indexOf(id)); });
     switcher.append(b);
     return b;
   });
   let chosen = 0;
-  const choose = i => { chosen = i; thumbs.forEach((t, j) => { t.classList.toggle("on", j === i); t.setAttribute("aria-pressed", j === i); }); raise(order[i]); };
+  const choose = i => { chosen = i; thumbs.forEach((t, j) => { t.classList.toggle("on", j === i); t.setAttribute("aria-pressed", j === i); }); wins[order[i]].classList.remove("away"); raise(order[i]); };
 
-  const rooms = [["Study", { writer: [G, G, 60, F], plan: [62.4, G, 36.4, H], canvas: [62.4, 50 + G / 2, 36.4, H] }], ["Make", { canvas: [G, G, 68, F], writer: [70.4, G, 28.4, 58], plan: [70.4, 61, 28.4, 37.8] }],
-    ["Plan", { plan: [33, G, 34, F], writer: [G, G, 30.6, F], canvas: [68.2, G, 30.6, F] }]];
+  const H = T - G, rooms = [["Study", { writer: [G, G, 60, H], plan: [62.4, G, 36.4, h2], canvas: [62.4, Y2, 36.4, h2] }], ["Make", { canvas: [G, G, 68, H], writer: [70.4, G, 28.4, 52], plan: [70.4, 54.4, 28.4, 31.6] }],
+    ["Plan", { plan: [33, G, 34, H], writer: [G, G, 30.6, H], canvas: [68.2, G, 30.6, H] }]];
   let space = -1;
   const doors = rooms.map(([name], i) => {
     const b = el("button", "", name);
     b.type = "button";
-    b.addEventListener("click", () => { flow.spaces.stop(); enter(i); });
+    b.addEventListener("click", () => { halt(); enter(i); });
     $("spaces").append(b);
     return b;
   });
@@ -102,37 +188,105 @@
   const is = m => mac.dataset.mode === m;
   const flow = {
     snap: demo(mac, 1500, () => { if (is("snap")) snap.next(); }),
+    drag: demo(mac, 2500, () => { if (is("drag")) act(); }),
     switch: demo(mac, 1300, () => { if (is("switch")) choose((chosen + 1) % 3); }),
     spaces: demo(mac, 2100, () => { if (is("spaces")) enter((space + 1) % 3); })
   };
-  snap.taken = () => flow.snap.stop();
+  function halt() { flow[mac.dataset.mode].stop(); later.forEach(clearTimeout); hint(null); hand.classList.remove("on"); }
+  snap.taken = halt;
   snap.show(2);
   const modes = [...$("modes").children];
   const turn = mode => {
+    halt();
     mac.dataset.mode = mode;
     modes.forEach(b => { const on = b.dataset.mode === mode; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
     flow[mode].resume();
-    if (mode === "snap") { scatter(); snap.next(); }
-    if (mode === "switch") { scatter(); choose(0); }
+    if (mode !== "spaces") scatter();
+    if (mode === "snap") snap.next();
+    if (mode === "drag" && !calm.matches) act();
+    if (mode === "switch") choose(0);
     if (mode === "spaces") enter(0);
   };
   modes.forEach((b, i) => {
     b.addEventListener("click", () => turn(b.dataset.mode));
-    b.addEventListener("keydown", e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); const next = modes[(i + d + 3) % 3]; next.focus(); turn(next.dataset.mode); } });
+    b.addEventListener("keydown", e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key], n = modes.length; if (d) { e.preventDefault(); const next = modes[(i + d + n) % n]; next.focus(); turn(next.dataset.mode); } });
     b.tabIndex = i ? -1 : 0;
   });
 
   // MARK: Quick Actions
-  const acts = [["Pick a Colour", "i-drop", "#ff8cc6", "Take any colour on the screen. It is copied, and your last ones are kept."], ["Next", "i-next", "#fff", "Skip the song, wherever it is playing."], ["Screenshot", "i-camera", "#5ac8fa", "Drag over a part of the screen, and it is on your clipboard."],
-    ["Downloads", "i-download", "#39ff88", "Open the folder without leaving what you are doing."], ["Display off", "i-moon", "#bf8cff", "Turn the screen dark and let the Mac carry on."], ["Previous", "i-next", "#fff", "Go back to that one song."], ["Play / Pause", "i-play", "#fff", "Stop the music from anywhere."]].map(([name, icon, c, text]) => ({ name, icon, c, text }));
-  const wheel = ring($("wheel"), acts, a => { $("whatName").textContent = a.name; $("whatText").textContent = a.text; }, a => { const s = icon(a.icon); s.style.color = a.c; if (a.name === "Previous") s.style.transform = "scaleX(-1)"; return s; });
-  const roll = demo($("wheel"), 2400, () => wheel.next());
+  const parts = [...document.querySelectorAll("main > section")];
+  const step = by => { const y = scrollY + innerHeight * 0.3; let i = parts.findLastIndex(p => p.offsetTop <= y); parts[Math.max(0, Math.min(parts.length - 1, i + by))].scrollIntoView(); };
+  const curtain = $("curtain");
+  const night = () => { curtain.hidden = false; curtain.getBoundingClientRect(); curtain.classList.add("on"); setTimeout(() => { const wake = () => { curtain.classList.remove("on"); setTimeout(() => { curtain.hidden = true; }, 500); ["pointermove", "keydown", "pointerdown", "scroll"].forEach(n => removeEventListener(n, wake)); }; ["pointermove", "keydown", "pointerdown", "scroll"].forEach(n => addEventListener(n, wake)); }, 900); };
+  const pick = async () => {
+    let hex = "";
+    if (window.EyeDropper) { try { hex = (await new EyeDropper().open()).sRGBHex.slice(1); } catch { return; } }
+    else { const h = Math.random() * 360, f = n => { const k = (n + h / 30) % 12; return Math.round(255 * (0.64 - 0.36 * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0"); }; hex = f(0) + f(8) + f(4); }
+    if (/^[0-9a-f]{6}$/i.test(hex)) Dock.colour(hex);
+  };
+  const acts = [
+    ["Pick a Colour", "i-drop", "#ff8cc6", "Take any colour on the screen. It is copied, and your last ones are kept.", window.EyeDropper ? "Here, it colours the page." : "Here, it gives the page a new colour.", pick],
+    ["Next", "i-next", "#fff", "Skip the song, wherever it is playing.", "Here, it goes to the next part of the page.", () => step(1)],
+    ["Screenshot", "i-camera", "#5ac8fa", "Drag over a part of the screen, and it is on your clipboard.", "Here, it is only the flash.", () => { document.body.classList.remove("flash"); document.body.offsetWidth; document.body.classList.add("flash"); }],
+    ["Downloads", "i-download", "#39ff88", "Open the folder without leaving what you are doing.", "Here, it takes you to the download.", () => $("download").scrollIntoView()],
+    ["Display off", "i-moon", "#bf8cff", "Turn the screen dark and let the Mac carry on.", "Here, it turns the page dark until you move.", night],
+    ["Previous", "i-next", "#fff", "Go back to that one song.", "Here, it goes to the part before this one.", () => step(-1)],
+    ["Play / Pause", "i-play", "#fff", "Stop the music from anywhere.", "Here, it holds the light still.", () => Dock.freeze()]
+  ].map(([name, icon, c, text, here, run]) => ({ name, icon, c, text, here, run }));
+  const drawn = a => { const s = icon(a.icon); s.style.color = a.c; if (a.name === "Previous") s.style.transform = "scaleX(-1)"; return s; };
+  const tellAct = a => { $("whatName").textContent = a.name; $("whatText").textContent = a.text + " "; $("whatText").append(el("i", "", a.here)); };
+  const wheel = ring($("wheel"), acts, tellAct, drawn), roll = demo($("wheel"), 2400, () => wheel.next());
   wheel.taken = () => roll.stop();
+  wheel.run = a => a.run();
   wheel.show(0);
 
+  /* The same wheel, opened around your pointer: hold, flick, let go. */
+  const float = $("float"), quick = ring(float, acts, a => { if (!$("actions").contains(document.elementFromPoint(innerWidth / 2, innerHeight / 2))) return; tellAct(a); }, drawn);
+  let aim = null, mouse = { x: innerWidth / 2, y: innerHeight / 2 }, sticky = false;
+  addEventListener("pointermove", e => { mouse = { x: e.clientX, y: e.clientY }; if (aim) point(e.clientX, e.clientY); }, { passive: true });
+  const point = (x, y) => {
+    const dx = x - aim.x, dy = y - aim.y, d = Math.hypot(dx, dy);
+    if (d < 34) { quick.none(); return; }
+    quick.show(Math.round(((Math.atan2(dx, -dy) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2 / acts.length)) % acts.length);
+  };
+  const openWheel = (x, y) => {
+    roll.stop();
+    const r = float.offsetWidth / 2 + 10;
+    aim = { x: Math.max(r, Math.min(innerWidth - r, x)), y: Math.max(r, Math.min(innerHeight - r, y)) };
+    float.style.left = aim.x + "px"; float.style.top = aim.y + "px";
+    float.classList.add("on"); float.inert = false; quick.none(); Sound.tick();
+  };
+  const closeWheel = run => { if (!aim) return; aim = null; sticky = false; float.classList.remove("on"); float.inert = true; const a = quick.now(); if (run && a) { Sound.drop(); Dock.from(mouse.x, mouse.y); a.run(); } };
+  float.inert = true;
+  $("actions").addEventListener("pointerdown", e => {
+    if (e.button || e.pointerType === "touch" || e.target.closest("button,a,kbd,.what,h2,p")) return;
+    e.preventDefault();
+    openWheel(e.clientX, e.clientY);
+  });
+  addEventListener("pointerup", e => { if (aim && !sticky) closeWheel(true); });
+  float.addEventListener("click", () => { if (sticky) closeWheel(true); });
+  addEventListener("pointerdown", e => { if (aim && sticky && !float.contains(e.target)) closeWheel(false); }, true);
+  addEventListener("blur", () => closeWheel(false));
+  /* The app's own shortcuts work here too. If Dock++ is running, it answers instead. */
+  addEventListener("keydown", e => {
+    if (e.key === "Escape") closeWheel(false);
+    if (!e.ctrlKey || !e.altKey || e.repeat) return;
+    if (e.code === "KeyQ") { e.preventDefault(); if (aim) closeWheel(false); else openWheel(mouse.x, mouse.y); }
+    if (e.code === "KeyF") { e.preventDefault(); $("search").scrollIntoView(); $("ask").focus({ preventScroll: true }); $("ask").select(); }
+  });
+  addEventListener("keyup", e => { if (aim && (e.key === "Control" || e.key === "Alt" || e.code === "KeyQ")) { if (quick.now()) closeWheel(true); else sticky = true; } });
+
   // MARK: Search
+  /* What the page itself can do from here: go somewhere, wear a theme, move the dock. */
+  const orders = [
+    ...parts.filter(p => p.dataset.name).map(p => [p.dataset.name, "Go there", "i-spark", () => p.scrollIntoView()]),
+    ...Dock.themes.map(t => [t, "Theme", "i-looks", () => Dock.theme(t)]),
+    ...["Left", "Bottom", "Right"].map(e => [e, "Move the dock", "i-windows", () => Dock.edge(e.toLowerCase())]),
+    ["Surprise me", "Any theme", "i-looks", () => Dock.theme(Dock.themes[1 + Math.floor(Math.random() * (Dock.themes.length - 1))])],
+    ["Start over", "The dock as it was", "i-looks", () => Dock.reset()]
+  ];
   const known = [["5+5", "10", "5+5 =", "i-calc"], ["150cm to american height", "4 ft 11 in", "150 cm, 4.92 ft, 59.1 in", "i-ruler"], ["15% off 80", "68", "80 − 15% =", "i-calc"], ["remind me to call Mum at 5pm", "Call Mum", "↩ Remind me today at 5:00 pm", "i-list"],
-    ["why is the sky blue", "Answer", "The sky appears blue because sunlight is scattered by the atmosphere. Shorter blue wavelengths scatter more than longer ones.", "i-spark"]];
+    ["neon"], ["why is the sky blue", "Answer", "The sky appears blue because sunlight is scattered by the atmosphere. Shorter blue wavelengths scatter more than longer ones.", "i-spark"]];
   const ask = $("ask"), results = $("results");
   /* Sums only: numbers, + − × ÷ and brackets. */
   const sum = text => {
@@ -143,15 +297,19 @@
     const add = () => { let v = times(); while (t[i] === "+" || t[i] === "-") v = t[i++] === "+" ? v + times() : v - times(); return v; };
     try { const v = add(); return i === t.length && Number.isFinite(v) ? +v.toPrecision(12) : null; } catch { return null; }
   };
-  const row = (id, title, note, big, side) => { const d = el("div", big ? "hit big" : "hit"), w = el("span", "chip"), t = el("div"); w.append(icon(id)); t.append(el("b", "", title)); if (note) t.append(el("small", "", note)); d.append(w, t, el("em", "", side)); return d; };
+  const row = (id, title, note, big, side, run) => { const d = el(run ? "button" : "div", big ? "hit big" : "hit"), w = el("span", "chip"), t = el("div"); w.append(icon(id)); t.append(el("b", "", title)); if (note) t.append(el("small", "", note)); d.append(w, t, el("em", "", side)); if (run) { d.type = "button"; d.addEventListener("click", e => { Dock.from(e.clientX || innerWidth / 2, e.clientY || innerHeight / 2); run(); }); } return d; };
   const answer = () => {
     const q = ask.value.trim(), list = [];
     if (q) {
       const k = known.find(k => k[0].toLowerCase() === q.toLowerCase()), off = /^(?:what is )?([\d.]+) ?% off \$?([\d.]+)$/i.exec(q), s = sum(q);
-      if (k) list.push(row(k[3], k[1], k[2], true, k[3] === "i-list" ? "Reminders" : "↩ Copy"));
+      if (k?.[1]) list.push(row(k[3], k[1], k[2], true, k[3] === "i-list" ? "Reminders" : "↩ Copy"));
       else if (off) list.push(row("i-calc", String(+(off[2] * (1 - off[1] / 100)).toPrecision(10)), `${off[2]} − ${off[1]}% =`, true, "↩ Copy"));
       else if (s !== null) list.push(row("i-calc", s.toLocaleString("en"), q + " =", true, "↩ Copy"));
-      else list.push(row("i-search", "On your Mac, this looks through your apps, files, copies and settings", "", false, ""));
+      else {
+        const low = q.toLowerCase(), found = orders.filter(o => o[0].toLowerCase().split(" ").some(w => w.startsWith(low)) || o[0].toLowerCase().startsWith(low)).slice(0, 3);
+        found.forEach((o, i) => list.push(row(o[2], o[0], "", !i, i ? o[1] : "↩ " + o[1], o[3])));
+        if (!found.length) list.push(row("i-search", "On your Mac, this looks through your apps, files, copies and settings", "", false, ""));
+      }
       list.push(row("i-web", `Search Google for “${q.length > 34 ? "…" + q.slice(-30) : q}”`, "", false, "Web"));
     }
     results.replaceChildren(...list);
@@ -169,6 +327,7 @@
   const asking = demo($("search"), 4600, () => { which = (which + 1) % known.length; type(known[which][0]); });
   ask.addEventListener("focus", () => { asking.stop(); clearInterval(typing); results.classList.remove("wait"); });
   ask.addEventListener("input", answer);
+  ask.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); results.querySelector("button")?.click(); } });
   ask.value = known[1][0]; which = 1; answer();
 
   // MARK: Lyrics
@@ -243,20 +402,100 @@
   addEventListener("resize", () => { drift.forEach(f => { f.style.transform = ""; }); plan(); });
   move();
 
-  // MARK: The big name at the end magnifies like the dock
-  const giant = $("giant"), letters = [...giant.children], size = letters.map(() => 0);
-  let x = null, busy = false;
-  const swell = () => {
-    let more = false;
-    letters.forEach((l, i) => {
-      const b = l.getBoundingClientRect(), d = x === null ? 9 : Math.abs(x - b.left - b.width / 2) / (giant.clientWidth / 6), to = Math.exp(-d * d * 1.3);
-      size[i] += (to - size[i]) * 0.16;
-      if (Math.abs(to - size[i]) > 0.003) more = true;
-      l.style.fontVariationSettings = `"wght" ${Math.round(560 + size[i] * 340)}, "wdth" ${(94 + size[i] * 31).toFixed(1)}`;
-    });
-    if (more) requestAnimationFrame(swell); else busy = false;
+  // MARK: Letters that magnify like the dock
+  const swell = (host, letters, [w0, w1], [s0, s1], reach, extra = () => 0) => {
+    const size = letters.map(() => 0);
+    let at = null, busy = false, boxes = [];
+    const measure = () => { boxes = letters.map(l => { const b = l.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2 + scrollY]; }); };
+    const draw = () => {
+      let more = false;
+      const less = extra();
+      letters.forEach((l, i) => {
+        const to = at ? Math.exp(-(((at.x - boxes[i][0]) / reach()) ** 2 + ((at.y + scrollY - boxes[i][1]) / reach()) ** 2)) : 0;
+        size[i] += (to - size[i]) * 0.17;
+        if (Math.abs(to - size[i]) > 0.003) more = true; else size[i] = to;
+        l.style.fontVariationSettings = `"wght" ${Math.round(w0 + size[i] * (w1 - w0))}, "wdth" ${(s0 + size[i] * (s1 - s0) - less).toFixed(1)}`;
+      });
+      if (more) requestAnimationFrame(draw); else busy = false;
+    };
+    const stir = () => { if (!busy && !calm.matches) { busy = true; requestAnimationFrame(draw); } };
+    host.addEventListener("pointerenter", () => { if (!size.some(v => v > 0.02)) measure(); });
+    host.addEventListener("pointermove", e => { if (e.pointerType === "touch") return; if (!boxes.length) measure(); at = { x: e.clientX, y: e.clientY }; stir(); });
+    host.addEventListener("pointerleave", () => { at = null; stir(); });
+    return stir;
   };
-  const stir = () => { if (!busy && !calm.matches) { busy = true; requestAnimationFrame(swell); } };
-  giant.addEventListener("pointermove", e => { x = e.clientX; stir(); });
-  giant.addEventListener("pointerleave", () => { x = null; stir(); });
+  const giant = $("giant");
+  swell(giant, [...giant.children], [560, 900], [94, 125], () => giant.clientWidth / 7);
+  const title = $("title"), hero = $("home");
+  /* The headline narrows as it leaves, and swells under the pointer. */
+  const leave = swell(title, [...title.querySelectorAll("b")], [660, 900], [112, 125], () => title.offsetHeight / 3.4, () => 36 * Math.min(1, scrollY / (innerHeight * 0.7)));
+  addEventListener("scroll", () => { if (scrollY < innerHeight) { leave(); hero.style.setProperty("--gone", calm.matches ? 0 : Math.min(1, scrollY / innerHeight).toFixed(3)); } }, { passive: true });
+
+  /* Every other headline opens up as it comes in. Its lines are fixed first, so nothing jumps to another line. */
+  const heads = [...document.querySelectorAll("main h2")].map(h => ({ h, text: h.innerHTML, lines: [], now: -1 }));
+  const settle = () => heads.forEach(o => {
+    o.h.innerHTML = o.text; o.now = -1;
+    if (calm.matches) return;
+    const words = [];
+    [...o.h.childNodes].forEach(n => { if (n.nodeType === 3) n.textContent.split(/(\s+)/).filter(t => t.trim()).forEach(t => { const w = el("span", "", t); n.before(w, " "); words.push(w); }); });
+    [...o.h.childNodes].forEach(n => { if (n.nodeType === 3 && n.textContent.trim()) n.remove(); });
+    const lines = [];
+    words.forEach(w => { const y = w.offsetTop; if (!lines.length || Math.abs(lines.at(-1).y - y) > 6) lines.push({ y, words: [] }); lines.at(-1).words.push(w.textContent); });
+    o.h.replaceChildren(...lines.flatMap(l => { const s = el("span", "line", l.words.join(" ")); return [s, " "]; }));
+    o.lines = [...o.h.children];
+  });
+  const widen = () => { if (!calm.matches) heads.forEach(o => {
+    const b = o.h.getBoundingClientRect();
+    if (b.bottom < -50 || b.top > innerHeight + 50) return;
+    o.lines.forEach((l, i) => {
+      const t = Math.min(1, Math.max(0, (innerHeight * 0.98 - b.top - i * 30) / (innerHeight * 0.42))), e = 1 - (1 - t) ** 3;
+      l.style.fontVariationSettings = `"wght" ${Math.round(260 + e * 380)}, "wdth" ${(75 + e * 37).toFixed(1)}`;
+      l.style.opacity = (0.15 + e * 0.85).toFixed(3);
+    });
+  }); };
+  let queued = false;
+  const later2 = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; widen(); }); } };
+  addEventListener("scroll", later2, { passive: true });
+  let wideNow = innerWidth;
+  addEventListener("resize", () => { if (innerWidth !== wideNow) { wideNow = innerWidth; settle(); widen(); } });
+  (document.fonts?.ready || Promise.resolve()).then(() => { settle(); widen(); });
+
+  // MARK: Panels you can pick up
+  document.querySelectorAll(".shelf figure").forEach(f => {
+    const img = f.querySelector("img"), x = Dock.still(), y = Dock.still(), r = Dock.still();
+    let d = null, on = false, last = 0, top = 1;
+    img.draggable = false;
+    const frame = now => {
+      const dt = Math.min(0.033, (now - last) / 1000 || 0.016);
+      last = now;
+      let more = !!d;
+      if (d) { const px = x.x; x.x += (d.x - x.x) * 0.32; y.x += (d.y - y.x) * 0.32; x.v = (x.x - px) / dt; Dock.spring(r, Math.max(-16, Math.min(16, x.v * 0.012)), dt, 130, 13); }
+      else { const a = Dock.spring(x, 0, dt, 110, 11), b = Dock.spring(y, 0, dt, 110, 11), c = Dock.spring(r, 0, dt, 90, 8); more = a || b || c; }
+      img.style.transform = more ? `translate(${x.x.toFixed(1)}px,${y.x.toFixed(1)}px) rotate(${r.x.toFixed(2)}deg)` : "";
+      if (more) requestAnimationFrame(frame); else { on = false; f.style.zIndex = ""; }
+    };
+    img.addEventListener("pointerdown", e => {
+      if (e.button || e.pointerType === "touch" || calm.matches) return;
+      e.preventDefault(); img.setPointerCapture(e.pointerId); img.classList.add("held");
+      d = { sx: e.clientX - x.x, sy: e.clientY - y.x, x: x.x, y: y.x }; f.style.zIndex = 5;
+      if (!on) { on = true; last = performance.now(); requestAnimationFrame(frame); }
+    });
+    img.addEventListener("pointermove", e => { if (d) { d.x = e.clientX - d.sx; d.y = e.clientY - d.sy; } });
+    const end = () => { d = null; img.classList.remove("held"); };
+    img.addEventListener("pointerup", end); img.addEventListener("pointercancel", end);
+  });
+
+  // MARK: The song's background follows you, slowly
+  $("music").addEventListener("pointermove", e => { stage.style.setProperty("--px", (e.clientX / innerWidth - 0.5).toFixed(3)); stage.style.setProperty("--py", (e.clientY / innerHeight - 0.5).toFixed(3)); }, { passive: true });
+
+  // MARK: The app's alert sounds
+  let playing = null;
+  $("sounds").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    if (playing) { playing.audio.pause(); playing.b.classList.remove("on"); }
+    const audio = new Audio(`assets/sounds/${b.dataset.sound}.mp3`);
+    playing = { audio, b };
+    audio.addEventListener("playing", () => { b.style.setProperty("--long", audio.duration + "s"); b.classList.add("on"); });
+    audio.addEventListener("ended", () => b.classList.remove("on"));
+    audio.play().catch(() => b.classList.remove("on"));
+  }));
 })();
